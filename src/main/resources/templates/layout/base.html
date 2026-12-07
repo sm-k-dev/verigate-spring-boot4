@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Shared layout. Each page does:
+    <head th:replace="~{layout/base :: head('Title')}"></head>
+    <body th:replace="~{layout/base :: body(~{::main}, ~{::#page-modals}, 'pageId', 'script1,script2')}">
+  (stage 1 equivalent: layout/top.jspf + bottom.jspf + scripts.jspf static includes)
+-->
+<head th:fragment="head(title)">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title th:text="|VERIGATE — ${title}|">VERIGATE</title>
+  <meta name="_csrf" th:content="${_csrf?.token}" />
+  <meta name="_csrf_header" th:content="${_csrf?.headerName}" />
+  <!-- Fonts: Pretendard, Inter & JetBrains Mono -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/verigate.css}" />
+  <link rel="stylesheet" th:href="@{/css/verigate-utilities.css}" />
+</head>
+
+<body th:fragment="body(content, modals, pageId, pageScripts)"
+      class="min-h-screen flex flex-col selection:bg-signal selection:text-white"
+      th:with="navBase='px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors',
+               navIdle='text-inkMuted hover:text-ink'"
+      th:data-ctx="${ctx}"
+      th:data-page="${pageId}"
+      th:data-signed-in="${currentUser != null}"
+      th:data-user-name="${currentUser?.displayName}"
+      th:data-email="${currentUser?.email}"
+      th:data-title="${currentUser?.title}"
+      th:data-org-name="${currentUser?.orgName}"
+      th:data-tenant-id="${currentUser?.tenantId}"
+      th:data-role="${currentUser?.role}"
+      th:data-plan="${currentUser?.plan}"
+      th:data-demo-password="${demoPassword}"
+      th:data-flash-toast="${flashToast}"
+      th:data-flash-key="${flashKey}"
+      th:data-auth-mode="${authMode}">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Editorial Masthead -->
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b-2 border-borderDark">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Issue meta strip (hidden on phones to keep the sticky header short) -->
+      <div class="hidden sm:flex items-center justify-between gap-3 py-1.5 border-b border-borderLight font-mono text-[11px] text-inkMuted">
+        <span>VERIGATE SECURITY API PLATFORM · EDITORIAL EDITION</span>
+        <span class="hidden md:inline">SPRING BOOT 4 · JAVA 25 · TENANT ROW-ID + SSRF GUARD</span>
+        <span class="text-emeraldOp font-semibold">● GATEWAY NOMINAL (99.98%)</span>
+      </div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+
+        <!-- Brand Mark & Spec Tag -->
+        <a th:href="@{/}" class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-ink flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 5H9V7H6V17H9V19H4V5Z" fill="#FFFFFF"/>
+              <path d="M20 5H15V7H18V17H15V19H20V5Z" fill="#FFFFFF"/>
+              <path d="M8.5 9L12 15.5L15.5 9" stroke="#60A5FA" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-xl tracking-tight text-ink">VERIGATE</span>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 bg-ink text-white whitespace-nowrap">SUITE v2.0</span>
+          </div>
+        </a>
+
+        <!-- Main navigation: one URL per view -->
+        <nav class="flex items-center gap-1 p-1 bg-surface border border-borderDark overflow-x-auto" aria-label="Main Views">
+          <a th:href="@{/}" th:class="|${navBase} ${pageId == 'brand' ? 'tab-active' : navIdle}|">01. 브랜드 &amp; 랜딩</a>
+          <a th:href="@{/architecture}" th:class="|${navBase} ${pageId == 'architecture' ? 'tab-active' : navIdle}|">02. 아키텍처 &amp; 격리</a>
+          <a th:href="@{/portal}" th:class="|${navBase} ${pageId == 'portal' ? 'tab-active' : navIdle}|">03. 개발자 포털</a>
+          <a th:href="@{/member}" th:class="|${navBase} ${pageId == 'member' ? 'tab-active' : navIdle}|">04. 회원 &amp; 결제</a>
+          <a th:href="@{/admin}" th:class="|${navBase} ${pageId == 'admin' ? 'tab-active' : navIdle}|">05. 관리자 콘솔</a>
+          <a th:href="@{/auth/login}" th:class="|${navBase} ${pageId == 'auth' ? 'tab-active' : navIdle}|">06. 로그인/가입</a>
+          <a th:href="@{/roadmap}" th:class="|${navBase} ${pageId == 'roadmap' ? 'tab-active' : navIdle}|">07. 로드맵</a>
+          <a th:href="@{/status}" th:class="|${navBase} ${pageId == 'status' ? 'tab-active' : navIdle}|">08. 상태 &amp; SLA</a>
+        </nav>
+      </div>
+
+      <!-- Persistent Session & Role Context Strip (server-rendered from the SecurityContext) -->
+      <!-- Phones (<640px): one line = name + role + sign-out; email/org/tenant/plan from sm: up (also on 회원 > 프로필) -->
+      <div id="session-context-bar" class="border-t border-borderLight py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+        <th:block th:if="${currentUser != null}">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden sm:inline px-1.5 py-0.5 bg-ink text-white font-bold text-[10px]">SESSION</span>
+            <span id="session-user-label" class="font-bold text-ink"><span id="session-user-name" th:text="${currentUser.displayName}"></span><span id="session-user-email" class="hidden sm:inline" th:text="| (${currentUser.email})|"></span></span>
+            <span class="hidden sm:contents">
+              <span class="text-inkMuted">·</span>
+              <span class="text-inkMuted">ORG:</span>
+              <strong id="session-org-label" class="text-ink" th:text="${currentUser.orgName}"></strong>
+              <code id="session-tenant-label" class="px-1.5 py-0.5 bg-surfaceAlt border border-borderLight text-[11px]" th:text="${currentUser.tenantId}"></code>
+            </span>
+            <span id="session-role-badge" class="px-2 py-0.5 font-bold text-[10px]"
+                  th:classappend="${currentUser.role == 'PLATFORM_OPS'} ? 'bg-ink text-white border border-borderDark' : 'bg-signal text-white'"
+                  th:text="${currentUser.role}"></span>
+            <span id="session-plan-badge" class="hidden sm:inline px-2 py-0.5 bg-surface border border-borderDark font-semibold text-[10px]" th:text="|${currentUser.plan} PLAN|"></span>
+          </div>
+          <!-- th:action adds the CSRF hidden field automatically -->
+          <form id="logout-form" method="post" th:action="@{/auth/logout}" class="flex items-center gap-2">
+            <button type="submit" id="session-signout-btn" class="px-2.5 py-0.5 bg-ink hover:bg-crimsonErr text-white text-[10px] font-bold cursor-pointer transition-colors">로그아웃</button>
+          </form>
+        </th:block>
+        <th:block th:unless="${currentUser != null}">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden sm:inline px-1.5 py-0.5 bg-ink text-white font-bold text-[10px]">SESSION</span>
+            <span id="session-user-label" class="font-bold text-ink">게스트 (비로그인 상태)</span>
+            <span id="session-role-badge" class="px-2 py-0.5 bg-surfaceAlt text-ink border border-borderLight font-bold text-[10px]">GUEST</span>
+          </div>
+          <a th:href="@{/auth/login}" class="px-2.5 py-0.5 bg-ink hover:bg-signal text-white text-[10px] font-bold transition-colors">로그인</a>
+        </th:block>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content (page's <main>) -->
+  <th:block th:replace="${content}"></th:block>
+
+  <div th:replace="~{fragments/modals :: legal-modal}"></div>
+  <th:block th:replace="${modals}"></th:block>
+
+  <!-- Footer -->
+  <footer class="border-t-2 border-borderDark bg-surface mt-12 py-6">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-xs text-inkMuted">
+      <div>VERIGATE SECURITY API PLATFORM · HIGH-CONTRAST EDITORIAL DESIGN</div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button onclick="openLegalModal('terms')" class="hover:text-ink underline cursor-pointer">이용약관</button>
+        <button onclick="openLegalModal('privacy')" class="hover:text-ink underline cursor-pointer">개인정보·DPA</button>
+        <button onclick="openLegalModal('security')" class="hover:text-ink underline cursor-pointer">보안 백서</button>
+        <a th:href="@{/status}" class="text-emeraldOp font-bold hover:underline">● SYSTEM STATUS (99.98%)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script th:src="@{/js/common.js}"></script>
+  <script th:each="script : ${#strings.arraySplit(pageScripts, ',')}" th:src="@{|/js/pages/${script}.js|}"></script>
+</body>
+</html>

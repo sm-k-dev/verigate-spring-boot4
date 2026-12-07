@@ -1,0 +1,47 @@
+# VERIGATE (Spring Boot 4) — replaces stage 1's PersistenceConfig / WebMvcConfig / application.properties
+spring:
+  application:
+    name: verigate
+  threads:
+    virtual:
+      enabled: true            # Tomcat + @Async on virtual threads (Java 21+); pairs with ScopedValue TenantContext
+  datasource:                  # HikariCP is auto-configured from these three lines
+    url: jdbc:h2:mem:verigate;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+  h2:
+    console:
+      enabled: false           # set true locally to browse the DB at /h2-console
+  thymeleaf:
+    cache: false
+  mvc:
+    problemdetails:
+      enabled: true            # RFC 9457 for framework exceptions too
+
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+
+verigate:
+  demo:                        # LOCAL DEVELOPMENT ONLY — set enabled=false anywhere else
+    enabled: true
+    password: verigate-demo-1234
+    api-key: vg_test_localdemo_0000000000000000
+  api-keys:
+    validity: 90d
+  probe:
+    connect-timeout: 3s
+    read-timeout: 5s
+
+logging:
+  level:
+    io.verigate: DEBUG
