@@ -1,4 +1,7 @@
 target/
+build/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
 *.class
 *.log
 .idea/

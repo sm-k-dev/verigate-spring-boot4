@@ -10,9 +10,9 @@
 JDK 25가 필요합니다.
 
 ```powershell
-.\mvnw.cmd spring-boot:run   # http://localhost:8080
-.\mvnw.cmd test
-.\mvnw.cmd package; java -jar target\verigate-spring-boot4-0.1.0-SNAPSHOT.jar
+.\gradlew.bat bootRun   # http://localhost:8080
+.\gradlew.bat test
+.\gradlew.bat bootJar; java -jar build\libs\verigate-spring-boot4-0.1.0-SNAPSHOT.jar
 ```
 
 **데모 계정** (로컬 전용, `verigate.demo.enabled=true`일 때만 생성 — 비밀번호 `verigate-demo-1234`)
@@ -143,14 +143,14 @@ CDN 스크립트가 사라지면서 CSP에서 `'unsafe-eval'`과 `cdn.tailwindcs
 | 뷰 | JSP + JSTL, 정적 include(`.jspf`), CSRF hidden input 직접 작성 | Thymeleaf fragment, `th:action`이 CSRF 자동 삽입 | `layout/*` |
 | 스레드 | 플랫폼 스레드 | `spring.threads.virtual.enabled=true` | `application.yml` |
 | 테스트 | `@ContextHierarchy`로 루트/자식 재현 + 필터 수동 추가 | `@SpringBootTest` + `@AutoConfigureMockMvc` | `ApiSecurityIntegrationTest` |
-| 실행 | WAR → Jetty/Tomcat (`mvnw jetty:run`) | 실행 가능 JAR (`mvnw spring-boot:run`) | `pom.xml` |
+| 실행 | WAR → Jetty/Tomcat (`mvnw jetty:run`) | 실행 가능 JAR (`gradlew bootRun`) | `build.gradle` |
 
 마이그레이션 중 실제로 걸린 차이: Security 7은 로그인 리다이렉트를 상대경로(`/auth/login`)로 보냅니다 (6.5는 절대 URL). 두 프로젝트의 `ApiSecurityIntegrationTest`에서 해당 assertion을 비교해 보세요.
 
 ## 테스트
 
 ```powershell
-.\mvnw.cmd test
+.\gradlew.bat test
 ```
 
 25개: SSRF 차단 대역 16개 + 보안 통합 9개 (키 없음 401, 잘못된 키 401, 스코프 부족 403, 내부망 대상 422, 비로그인 포털 리다이렉트, ORG_ADMIN의 /admin 403, CSRF 없는 쓰기 403, 발급한 키가 폐기 직후 401 KEY_REVOKED).
