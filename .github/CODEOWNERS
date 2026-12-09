@@ -5,8 +5,9 @@
 # 역할: A = @sm-k-dev (공통 구조)   B = @suhwan-yeh (인증)
 #       C = @sanghui4542-ship-it (고객 격리·탐지)   D = @Jaegulas (사용량·포털·배포)
 
-# 기본값: 담당이 정해지지 않은 파일은 A가 본다
-*                                           @sm-k-dev
+# 기본값: 담당이 정해지지 않은 파일은 A가 담당하고 D가 교차 리뷰한다
+# (담당이 A 혼자면 작성자 본인의 승인이 인정되지 않아 A가 올린 PR을 병합할 수 없다)
+*                                           @sm-k-dev @Jaegulas
 
 # 공통 구조: 응답·예외·감사 로그·빌드 (A, 교차 D)
 /src/main/java/io/verigate/common/web/      @sm-k-dev @Jaegulas
