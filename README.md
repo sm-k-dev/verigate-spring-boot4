@@ -77,7 +77,6 @@ src/main/resources/
 
 H2 콘솔이 필요하면 `spring.h2.console.enabled: true` 후 `/h2-console` (시큐리티 permitAll 추가 필요).
 
-H2 콘솔이 필요하면 `spring.h2.console.enabled: true` 후 `/h2-console` (시큐리티 permitAll 추가 필요).
 
 ## 스타일 (순수 CSS, Tailwind 없음)
 
