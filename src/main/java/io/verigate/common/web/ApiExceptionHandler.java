@@ -2,58 +2,70 @@ package io.verigate.common.web;
 
 import io.verigate.common.ssrf.SsrfBlockedException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.stream.Collectors;
+import java.util.List;
 
-/** RFC 9457 ProblemDetail responses for REST controllers (/v1/** and /portal/api/**). */
+/**
+ * REST 컨트롤러(/v1/** 와 /portal/api/**)의 RFC 9457 오류 응답 중 "우리가 만든" 예외를 담당한다.
+ * Spring MVC가 던지는 표준 예외(검증·파라미터·JSON·404/405/415 ...)는 {@link FrameworkExceptionHandler}가 먼저 처리하고,
+ * 여기는 그 나머지(업무 예외, SSRF, 권한, 서비스 계층 제약 위반, 예상 못 한 오류)를 맡는다.
+ */
 @RestControllerAdvice(annotations = RestController.class)
 public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
-    ProblemDetail handleApi(ApiException e, HttpServletRequest req) {
-        return Problems.of(e.getStatus(), e.getCode(), e.getMessage(), req.getRequestURI());
+    ResponseEntity<ProblemDetail> handleApi(ApiException e, HttpServletRequest req) {
+        return ResponseEntity.status(e.getStatus())
+                .body(Problems.of(e.getStatus(), e.getErrorCode(), e.getMessage(), req.getRequestURI(), List.of()));
     }
 
     @ExceptionHandler(SsrfBlockedException.class)
-    ProblemDetail handleSsrf(SsrfBlockedException e, HttpServletRequest req) {
-        return Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, "SSRF_TARGET_BLOCKED", e.getMessage(), req.getRequestURI());
+    ResponseEntity<ProblemDetail> handleSsrf(SsrfBlockedException e, HttpServletRequest req) {
+        return body(ErrorCode.SSRF_TARGET_BLOCKED, e.getMessage(), req);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail handleDenied(AccessDeniedException e, HttpServletRequest req) {
-        return req.getRequestURI().startsWith("/v1/")
-                ? Problems.of(HttpStatus.FORBIDDEN, "INSUFFICIENT_SCOPE", "이 API Key에는 해당 모듈 스코프가 없습니다.", req.getRequestURI())
-                : Problems.of(HttpStatus.FORBIDDEN, "FORBIDDEN", "권한이 없습니다.", req.getRequestURI());
+    ResponseEntity<ProblemDetail> handleDenied(AccessDeniedException e, HttpServletRequest req) {
+        ErrorCode code = req.getRequestURI().startsWith("/v1/") ? ErrorCode.INSUFFICIENT_SCOPE : ErrorCode.FORBIDDEN;
+        return body(code, code.defaultMessage(), req);
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    ProblemDetail handleValidation(MethodArgumentNotValidException e, HttpServletRequest req) {
-        String msg = e.getBindingResult().getFieldErrors().stream()
-                .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
-                .collect(Collectors.joining(", "));
-        return Problems.of(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", msg, req.getRequestURI());
+    /** {@code @Validated} 서비스·컨트롤러의 제약 위반. */
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ProblemDetail> handleConstraint(ConstraintViolationException e, HttpServletRequest req) {
+        List<Problems.FieldViolation> violations = e.getConstraintViolations().stream()
+                .map(v -> new Problems.FieldViolation(lastNode(v.getPropertyPath().toString()), v.getMessage()))
+                .toList();
+        return ResponseEntity.status(ErrorCode.VALIDATION_FAILED.status())
+                .body(Problems.of(ErrorCode.VALIDATION_FAILED.status(), ErrorCode.VALIDATION_FAILED,
+                        FrameworkExceptionHandler.summary(violations), req.getRequestURI(), violations));
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    ProblemDetail handleUnreadable(HttpMessageNotReadableException e, HttpServletRequest req) {
-        return Problems.of(HttpStatus.BAD_REQUEST, "MALFORMED_JSON", "요청 본문 JSON을 해석할 수 없습니다.", req.getRequestURI());
-    }
-
+    /** 예상하지 못한 오류. 예외 메시지는 응답에 싣지 않고(내부 정보 노출 방지) 로그에만 남긴다. */
     @ExceptionHandler(Exception.class)
-    ProblemDetail handleUnexpected(Exception e, HttpServletRequest req) {
+    ResponseEntity<ProblemDetail> handleUnexpected(Exception e, HttpServletRequest req) {
         log.error("Unhandled error on {}", req.getRequestURI(), e);
-        return Problems.of(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "서버 내부 오류가 발생했습니다.", req.getRequestURI());
+        return body(ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.defaultMessage(), req);
+    }
+
+    private ResponseEntity<ProblemDetail> body(ErrorCode code, String message, HttpServletRequest req) {
+        return ResponseEntity.status(code.status()).body(Problems.of(code, message, req.getRequestURI()));
+    }
+
+    /** "scan.request.content" 같은 경로에서 마지막 이름만 취한다. */
+    private static String lastNode(String propertyPath) {
+        int dot = propertyPath.lastIndexOf('.');
+        return dot < 0 ? propertyPath : propertyPath.substring(dot + 1);
     }
 }
