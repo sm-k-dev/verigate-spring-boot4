@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 
+import org.slf4j.MDC;
+
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -39,6 +41,10 @@ public final class Problems {
         problem.setInstance(URI.create(path));
         problem.setProperty("code", code.code());
         problem.setProperty("timestamp", OffsetDateTime.now().toString());
+        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
+        if (requestId != null) {
+            problem.setProperty("requestId", requestId);
+        }
         if (errors != null && !errors.isEmpty()) {
             problem.setProperty("errors", errors);
         }
