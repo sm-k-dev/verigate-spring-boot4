@@ -2,6 +2,7 @@ package io.verigate.config;
 
 import io.verigate.apikey.ApiKeyService;
 import io.verigate.common.security.ApiErrorWriter;
+import io.verigate.common.web.ErrorCode;
 import io.verigate.common.security.ApiKeyAuthenticationFilter;
 import io.verigate.common.security.RateLimiter;
 import io.verigate.common.security.RoleBasedSuccessHandler;
@@ -57,10 +58,10 @@ public class SecurityConfig {
             .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
             .exceptionHandling(ex -> ex
-                    .authenticationEntryPoint((req, res, e) -> errorWriter.write(req, res, HttpStatus.UNAUTHORIZED,
-                            "MISSING_API_KEY", "X-API-Key 헤더가 필요합니다."))
-                    .accessDeniedHandler((req, res, e) -> errorWriter.write(req, res, HttpStatus.FORBIDDEN,
-                            "INSUFFICIENT_SCOPE", "이 API Key에는 해당 모듈 스코프가 없습니다.")));
+                    .authenticationEntryPoint((req, res, e) -> errorWriter.write(req, res,
+                            ErrorCode.MISSING_API_KEY, "X-API-Key 헤더가 필요합니다."))
+                    .accessDeniedHandler((req, res, e) -> errorWriter.write(req, res,
+                            ErrorCode.INSUFFICIENT_SCOPE, "이 API Key에는 해당 모듈 스코프가 없습니다.")));
         return http.build();
     }
 
