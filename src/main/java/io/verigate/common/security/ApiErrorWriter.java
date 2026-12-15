@@ -1,9 +1,9 @@
 package io.verigate.common.security;
 
+import io.verigate.common.web.ErrorCode;
 import io.verigate.common.web.Problems;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -21,11 +21,11 @@ public class ApiErrorWriter {
         this.jsonMapper = jsonMapper;
     }
 
-    public void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
-                      String code, String message) throws IOException {
-        response.setStatus(status.value());
+    public void write(HttpServletRequest request, HttpServletResponse response, ErrorCode code, String message)
+            throws IOException {
+        response.setStatus(code.status().value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        jsonMapper.writeValue(response.getOutputStream(), Problems.of(status, code, message, request.getRequestURI()));
+        jsonMapper.writeValue(response.getOutputStream(), Problems.of(code, message, request.getRequestURI()));
     }
 }
