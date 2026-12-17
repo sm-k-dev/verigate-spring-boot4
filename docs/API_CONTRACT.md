@@ -12,6 +12,7 @@
   "instance": "/portal/api/keys",
   "code": "VALIDATION_FAILED",
   "timestamp": "2026-12-14T12:00:00+09:00",
+  "requestId": "b3f1c2e4-...",
   "errors": [{ "field": "email", "message": "올바른 이메일 형식이어야 합니다" }]
 }
 ```
@@ -23,6 +24,7 @@
 | `status` / `instance` | HTTP 상태 / 요청 경로 |
 | `type` | 오류 설명 문서 주소 (코드를 소문자-하이픈으로 바꾼 형태) |
 | `timestamp` | ISO-8601 (오프셋 포함) |
+| `requestId` | 요청 추적 번호. 응답 헤더 `X-Request-Id`와 같은 값이고 서버 로그에도 찍힌다. 문의 시 이 번호를 알려 주면 로그를 바로 찾는다. 클라이언트가 `X-Request-Id`를 보내면(영문·숫자·`._-`, 64자 이하) 그대로 쓰고, 아니면 서버가 새로 만든다 |
 | `errors` | 입력 검증 실패 시에만 존재. 필드별 위반 목록 |
 
 ## Stage 1(Framework)과의 차이
@@ -73,5 +75,4 @@
 - 우리가 만든 예외(업무·SSRF·권한)와 예상 못 한 오류: `ApiExceptionHandler` (`@RestController`에서 난 예외만).
 
 ## 아직 다루지 않는 것 (후속 작업)
-- 요청 추적용 `requestId` 없음 (다음 PR).
 - 감사 로그 강화는 별도 PR.
