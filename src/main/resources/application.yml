@@ -43,5 +43,7 @@ verigate:
     read-timeout: 5s
 
 logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"   # 로그 한 줄마다 요청 추적 번호 (RequestIdFilter)
   level:
     io.verigate: DEBUG
