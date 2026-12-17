@@ -1,5 +1,6 @@
 package io.verigate.apikey;
 
+import io.verigate.common.audit.AuditAction;
 import io.verigate.common.audit.AuditService;
 import io.verigate.common.web.ApiException;
 import io.verigate.common.web.ErrorCode;
@@ -49,7 +50,7 @@ public class ApiKeyService {
         String keyName = (name == null || name.isBlank()) ? "custom-service" : name.trim();
         long id = repository.insert(tenantId, keyName, prefixOf(raw), sha256(raw), String.join(",", scopes),
                 ratePerMinute, expiry());
-        auditService.record(tenantId, actor, "ISSUE_API_KEY", prefixOf(raw) + " (" + keyName + ")");
+        auditService.record(tenantId, actor, AuditAction.ISSUE_API_KEY, prefixOf(raw) + " (" + keyName + ")");
         return new IssuedKey(ApiKeyView.from(require(tenantId, id)), raw);
     }
 
@@ -63,7 +64,7 @@ public class ApiKeyService {
     public ApiKeyView revoke(String tenantId, String actor, long id) {
         ApiKey key = require(tenantId, id);
         repository.revoke(tenantId, id);
-        auditService.record(tenantId, actor, "REVOKE_API_KEY", key.keyPrefix() + " (" + key.name() + ")");
+        auditService.record(tenantId, actor, AuditAction.REVOKE_API_KEY, key.keyPrefix() + " (" + key.name() + ")");
         return ApiKeyView.from(require(tenantId, id));
     }
 
@@ -75,7 +76,7 @@ public class ApiKeyService {
         }
         String raw = generate(key.keyPrefix().startsWith("vg_test_") ? "test" : "live");
         repository.rotate(tenantId, id, prefixOf(raw), sha256(raw), expiry());
-        auditService.record(tenantId, actor, "ROTATE_API_KEY", key.name() + " -> " + prefixOf(raw));
+        auditService.record(tenantId, actor, AuditAction.ROTATE_API_KEY, key.name() + " -> " + prefixOf(raw));
         return new IssuedKey(ApiKeyView.from(require(tenantId, id)), raw);
     }
 

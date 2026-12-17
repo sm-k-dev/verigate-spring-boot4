@@ -95,6 +95,10 @@ erDiagram
     audit_log["audit_log (감사 기록)"] {
         bigint id PK
         varchar tenant_id
+        varchar action
+        varchar result
+        varchar request_id
+        varchar ip
     }
 ```
 
